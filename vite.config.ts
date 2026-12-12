@@ -8,7 +8,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'https://stagingswanand.oryxretail.com',
+        target: 'https://swanand.oryxretail.com',
         changeOrigin: true,
         secure: true,
       },
