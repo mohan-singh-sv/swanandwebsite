@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { websiteApi } from '../api/website';
 import type { Collection, Product } from '../api/types';
 import { ProductCard } from '../components/ProductCard';
@@ -11,10 +11,12 @@ export function CollectionPage() {
   const [tab, setTab] = useState('All');
   const [collection, setCollection] = useState<Collection | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setError('');
+    setLoading(true);
     websiteApi
       .collection(handle, assetBaseUrl)
       .then((data) => {
@@ -22,7 +24,8 @@ export function CollectionPage() {
         setProducts(data.products);
         setTab('All');
       })
-      .catch((err) => setError(err.message || 'Could not load this aisle'));
+      .catch((err) => setError(err.message || 'Could not load this aisle'))
+      .finally(() => setLoading(false));
   }, [assetBaseUrl, handle]);
 
   const tabs = ['All', ...((collection?.tabs || []).filter((item) => item && item !== 'All'))];
@@ -31,6 +34,7 @@ export function CollectionPage() {
 
   return (
     <main className="page">
+      <p className="crumbs"><Link to="/">Home</Link> / {collection?.title || 'Aisle'}</p>
       <div className="page-head">
         <p className="eyebrow">Aisle</p>
         <h1>{collection?.title || 'Collection'}</h1>
@@ -43,12 +47,22 @@ export function CollectionPage() {
           </button>
         ))}
       </div>
+      <div className="listing-bar">
+        <strong>{loading ? 'Loading products…' : `${visible.length} products`}</strong>
+      </div>
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {visible.map((product) => (
           <ProductCard key={product.id || product.slug} product={product} />
         ))}
       </div>
+      {!loading && !visible.length && !error ? (
+        <div className="panel empty-state">
+          <h2>No products here yet</h2>
+          <p className="muted">Try another aisle or browse the full store.</p>
+          <Link className="btn" to="/collection/all">View all products</Link>
+        </div>
+      ) : null}
     </main>
   );
 }

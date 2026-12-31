@@ -34,51 +34,65 @@ export function ProductPage() {
       .catch(() => setPacks([]));
   }, [assetBaseUrl, productId, slug]);
 
-  if (error) return <main className="page"><p className="error">{error}</p></main>;
-  if (!product) return <main className="page">Loading…</main>;
+  if (error) {
+    return (
+      <main className="page">
+        <div className="panel empty-state">
+          <h2>Product not found</h2>
+          <p className="error">{error}</p>
+          <Link className="btn" to="/collection/all">Back to products</Link>
+        </div>
+      </main>
+    );
+  }
+  if (!product) return <main className="page"><p className="notice">Loading product…</p></main>;
 
   const line = lineForProduct(items, product);
 
   return (
-    <main className="page product-hero">
-      <img src={product.imageUrl || publicAsset('logo.png')} alt={product.title} />
-      <div className="panel product-copy">
-        <p className="eyebrow">{product.category || product.tag || 'Grocery'}</p>
-        <h1>{product.title}</h1>
-        {product.unit ? <p className="pack">{product.unit}</p> : null}
-        {packs.length > 1 ? (
-          <div className="pack-options">
-            {packs.map((pack) => (
-              <Link
-                key={pack.id}
-                to={productPath(pack)}
-                className={pack.id === product.id ? 'pack-option active' : 'pack-option'}
-              >
-                <strong>{pack.unit || pack.title}</strong>
-                <span>{formatMoney(pack.price)}</span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
-        <p>{product.description}</p>
-        <p>
-          <span className="price" style={{ fontSize: 28 }}>{formatMoney(product.price)}</span>
-          {product.compareAtPrice && product.compareAtPrice > product.price ? (
-            <span className="compare">{formatMoney(product.compareAtPrice)}</span>
+    <main className="page">
+      <p className="crumbs"><Link to="/">Home</Link> / <Link to="/collection/all">Products</Link> / {product.title}</p>
+      <div className="product-hero">
+        <img src={product.imageUrl || publicAsset('logo.png')} alt={product.title} />
+        <div className="panel product-copy">
+          <p className="eyebrow">{product.category || product.tag || 'Grocery'}</p>
+          <h1>{product.title}</h1>
+          {product.unit ? <p className="pack">{product.unit}</p> : null}
+          {packs.length > 1 ? (
+            <div className="pack-options">
+              {packs.map((pack) => (
+                <Link
+                  key={pack.id}
+                  to={productPath(pack)}
+                  className={pack.id === product.id ? 'pack-option active' : 'pack-option'}
+                >
+                  <strong>{pack.unit || pack.title}</strong>
+                  <span>{formatMoney(pack.price)}</span>
+                </Link>
+              ))}
+            </div>
           ) : null}
-        </p>
-        <p className="muted">{product.inStock ? 'In stock' : 'Out of stock'}</p>
-        {line ? (
-          <div className="stepper product-stepper">
-            <button type="button" onClick={() => setQty(line.lineKey, line.quantity - 1)}>−</button>
-            <span>{line.quantity}</span>
-            <button type="button" onClick={() => setQty(line.lineKey, line.quantity + 1)}>+</button>
-          </div>
-        ) : (
-          <button className="btn" type="button" onClick={() => addProduct(product)} disabled={!product.inStock}>
-            Add to cart
-          </button>
-        )}
+          <p>{product.description}</p>
+          <p>
+            <span className="price" style={{ fontSize: 28 }}>{formatMoney(product.price)}</span>
+            {product.compareAtPrice && product.compareAtPrice > product.price ? (
+              <span className="compare">{formatMoney(product.compareAtPrice)}</span>
+            ) : null}
+          </p>
+          <p><span className="status-pill">{product.inStock ? 'In stock' : 'Out of stock'}</span></p>
+          {line ? (
+            <div className="stepper product-stepper">
+              <button type="button" onClick={() => setQty(line.lineKey, line.quantity - 1)}>−</button>
+              <span>{line.quantity}</span>
+              <button type="button" onClick={() => setQty(line.lineKey, line.quantity + 1)}>+</button>
+            </div>
+          ) : (
+            <button className="btn" type="button" onClick={() => addProduct(product)} disabled={!product.inStock}>
+              Add to cart
+            </button>
+          )}
+          <p><Link to="/cart">View cart</Link></p>
+        </div>
       </div>
     </main>
   );

@@ -58,11 +58,11 @@ export function SignupPage() {
         <img src={brand.logo} alt="" />
         <p className="eyebrow">New customer</p>
         <h1>Create account</h1>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" required />
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required />
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile number" required />
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required minLength={6} />
-        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="OTP from email" />
+        <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" required /></label>
+        <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required /></label>
+        <label>Mobile<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile number" required /></label>
+        <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required minLength={6} /></label>
+        <label>OTP<input value={code} onChange={(e) => setCode(e.target.value)} placeholder="OTP from email" /></label>
         {error ? <p className="error">{error}</p> : null}
         <button className="btn" type="submit" disabled={busy}>
           {code ? 'Verify & register' : 'Send OTP'}

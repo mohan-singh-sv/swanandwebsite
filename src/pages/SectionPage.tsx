@@ -52,27 +52,31 @@ export function SectionPage() {
       : products.filter((item) => [item.tag, item.category].some((value) => (value || '').toLowerCase() === tab.toLowerCase()));
 
   if (!sections.length) {
-    return <main className="page">Loading…</main>;
+    return <main className="page"><p className="notice">Loading section…</p></main>;
   }
 
   if (!section) {
     return (
       <main className="page">
-        <p className="muted">Section not found. <Link to="/">Back home</Link></p>
+        <div className="panel empty-state">
+          <h2>Section not found</h2>
+          <Link className="btn" to="/">Back home</Link>
+        </div>
       </main>
     );
   }
 
   return (
     <main className="page">
-      <p className="muted">
-        <Link to="/">Home</Link> / {section.title}
-      </p>
-      <h1>{section.title}</h1>
-      {section.description ? <p className="muted">{section.description}</p> : null}
+      <p className="crumbs"><Link to="/">Home</Link> / {section.title}</p>
+      <div className="page-head">
+        <p className="eyebrow">Section</p>
+        <h1>{section.title}</h1>
+        {section.description ? <p className="muted">{section.description}</p> : null}
+      </div>
 
       {section.categories.length ? (
-        <div className="cats" style={{ margin: '12px 0 8px' }}>
+        <div className="cats" style={{ margin: '0 0 12px' }}>
           {section.categories.map((cat) => (
             <Link key={cat.handle} className="cat" to={`/collection/${cat.handle}`}>
               {cat.imageUrl ? <img src={cat.imageUrl} alt="" /> : null}
@@ -82,26 +86,29 @@ export function SectionPage() {
         </div>
       ) : null}
 
-      <div className="cats" style={{ margin: '16px 0' }}>
+      <div className="cats" style={{ margin: '0 0 16px' }}>
         {tabs.map((item) => (
-          <button
-            key={item}
-            className={tab === item ? 'cat active' : 'cat'}
-            type="button"
-            onClick={() => setTab(item)}
-          >
+          <button key={item} className={tab === item ? 'cat active' : 'cat'} type="button" onClick={() => setTab(item)}>
             {item}
           </button>
         ))}
       </div>
 
+      <div className="listing-bar">
+        <strong>{visible.length} products</strong>
+      </div>
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {visible.map((product) => (
           <ProductCard key={product.id || product.slug} product={product} />
         ))}
       </div>
-      {!visible.length && !error ? <p className="muted">No products in this section yet.</p> : null}
+      {!visible.length && !error ? (
+        <div className="panel empty-state">
+          <h2>No products in this section yet</h2>
+          <Link className="btn" to="/">Back home</Link>
+        </div>
+      ) : null}
     </main>
   );
 }

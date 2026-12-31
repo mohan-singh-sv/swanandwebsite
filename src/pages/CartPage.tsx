@@ -35,7 +35,13 @@ export function CartPage() {
       </div>
       <div className="split">
         <section className="stack">
-          {!items.length ? <p className="notice">Your bag is empty. Browse grocery aisles to add items.</p> : null}
+          {!items.length ? (
+            <div className="panel empty-state">
+              <h2>Your bag is empty</h2>
+              <p className="muted">Browse grocery aisles to add items.</p>
+              <Link className="btn" to="/collection/all">Start shopping</Link>
+            </div>
+          ) : null}
           {items.map((item) => (
             <div className="cart-line card" key={item.lineKey}>
               <img src={item.imageUrl || publicAsset('logo.png')} alt="" />

@@ -33,8 +33,14 @@ export function LoginPage() {
         <img src={brand.logo} alt="" />
         <p className="eyebrow">Welcome back</p>
         <h1>Log in</h1>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" required />
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required minLength={6} />
+        <label>
+          Email
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" required />
+        </label>
+        <label>
+          Password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required minLength={6} />
+        </label>
         {error ? <p className="error">{error}</p> : null}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Log in'}</button>
         <Link to="/signup">Create account</Link>

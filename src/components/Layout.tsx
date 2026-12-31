@@ -68,7 +68,7 @@ export function Layout() {
           <div className="cats">
             {collections.map((item) => (
               <NavLink key={item.id || item.handle} to={`/collection/${item.handle}`} className="cat">
-                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <div style={{ height: 64 }} />}
+                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : null}
                 {item.title}
               </NavLink>
             ))}

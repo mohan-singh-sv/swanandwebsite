@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { HomeSection } from '../api/types';
+import { ProductCard } from '../components/ProductCard';
 import { publicAsset } from '../config';
 import { useShop } from '../store/shop';
 
@@ -18,6 +19,7 @@ export function HomePage() {
   const collections = useShop((s) => s.collections);
   const top = banners[0];
   const rest = banners.slice(1);
+  const featured = sections.find((section) => section.products.length)?.products.slice(0, 8) || [];
 
   return (
     <main className="page">
@@ -30,7 +32,7 @@ export function HomePage() {
         {top?.imageUrl ? (
           <img src={top.imageUrl} alt={top.title || 'Swanand'} />
         ) : (
-          <div className="banner-card" style={{ height: 320 }}>
+          <div className="banner-card">
             <h2>Swanand Online</h2>
             <p>Fresh grocery, delivered from your neighbourhood store.</p>
           </div>
@@ -52,6 +54,7 @@ export function HomePage() {
         <>
           <div className="section-title">
             <h2>Shop by aisle</h2>
+            <Link to="/collection/all">View all</Link>
           </div>
           <div className="cats" style={{ marginBottom: 8 }}>
             {collections.map((item) => (
@@ -79,6 +82,19 @@ export function HomePage() {
         ))}
       </div>
       {!sections.length ? <p className="notice">Loading sections…</p> : null}
+
+      {featured.length ? (
+        <>
+          <div className="section-title">
+            <h2>Popular right now</h2>
+          </div>
+          <div className="grid">
+            {featured.map((product) => (
+              <ProductCard key={product.id || product.slug} product={product} />
+            ))}
+          </div>
+        </>
+      ) : null}
     </main>
   );
 }
