@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { websiteApi } from '../api/website';
 import type { WebsiteOrder } from '../api/types';
+import { publicAsset } from '../config';
 import { useShop } from '../store/shop';
 import { formatMoney } from '../utils/money';
 
@@ -29,7 +30,7 @@ export function OrderDetailPage() {
       <p>{order.status} · {order.createdAt}</p>
       {order.lines.map((line) => (
         <div key={line.lineKey} className="cart-line card" style={{ marginBottom: 10 }}>
-          <img src={line.imageUrl || '/logo.png'} alt="" />
+          <img src={line.imageUrl || publicAsset('logo.png')} alt="" />
           <div>
             <strong>{line.title}</strong>
             <div>Qty {line.quantity}</div>

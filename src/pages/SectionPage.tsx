@@ -99,7 +99,7 @@ export function SectionPage() {
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {visible.map((product) => (
-          <ProductCard key={product.slug} product={product} />
+          <ProductCard key={product.id || product.slug} product={product} />
         ))}
       </div>
       {!visible.length && !error ? <p className="muted">No products in this section yet.</p> : null}

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { HomeSection } from '../api/types';
+import { publicAsset } from '../config';
 import { useShop } from '../store/shop';
 
 function sectionImage(section: HomeSection) {
@@ -7,7 +8,7 @@ function sectionImage(section: HomeSection) {
     section.imageUrl ||
     section.products.find((item) => item.imageUrl)?.imageUrl ||
     section.categories.find((item) => item.imageUrl)?.imageUrl ||
-    '/logo.png'
+    publicAsset('logo.png')
   );
 }
 

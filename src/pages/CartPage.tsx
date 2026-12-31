@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { publicAsset } from '../config';
 import { cartPayable, cartTotal, isLoggedIn, useShop } from '../store/shop';
 import { formatMoney } from '../utils/money';
 
@@ -33,10 +34,10 @@ export function CartPage() {
         {!items.length ? <p className="muted">Your bag is empty. Browse grocery aisles to add items.</p> : null}
         {items.map((item) => (
           <div className="cart-line card" key={item.lineKey} style={{ marginBottom: 10 }}>
-            <img src={item.imageUrl || '/logo.png'} alt="" />
+            <img src={item.imageUrl || publicAsset('logo.png')} alt="" />
             <div>
               <strong>{item.title}</strong>
-              <div className="muted">{item.unit || '1 pc'}</div>
+              <div className="pack">{item.unit || '1 pc'}</div>
               <div className="price">{formatMoney(item.unitPrice)}</div>
             </div>
             <div className="row">

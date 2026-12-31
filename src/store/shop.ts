@@ -3,6 +3,7 @@ import { websiteApi } from '../api/website';
 import type { AuthUser, Banner, Collection, HomeSection, MenuItem, Product, PromotionEval } from '../api/types';
 export type CartItem = {
   lineKey: string;
+  id?: string;
   slug: string;
   title: string;
   imageUrl: string;
@@ -72,8 +73,11 @@ export function cartPayable(items: CartItem[], promo: PromotionEval | null) {
   return promo.discountedSubtotal || Math.max(0, subtotal - (promo.discountTotal || 0));
 }
 
-export function lineForProduct(items: CartItem[], slug: string) {
-  return items.find((item) => item.slug === slug);
+export function lineForProduct(items: CartItem[], product: Pick<Product, 'id' | 'slug' | 'price'>) {
+  return (
+    items.find((item) => item.lineKey === product.id || item.id === product.id) ||
+    items.find((item) => !item.id && item.slug === product.slug && item.unitPrice === product.price)
+  );
 }
 
 export const useShop = create<State>((set, get) => ({
@@ -137,12 +141,13 @@ export const useShop = create<State>((set, get) => ({
     persist(get());
   },
   addProduct: (product) => {
-    const items = [...get().items];
-    const existing = items.find((item) => item.slug === product.slug);
+    const items = get().items.map((item) => ({ ...item }));
+    const existing = lineForProduct(items, product);
     if (existing) existing.quantity += 1;
     else {
       items.push({
-        lineKey: product.slug,
+        lineKey: product.id || product.slug,
+        id: product.id,
         slug: product.slug,
         title: product.title,
         imageUrl: product.imageUrl,
@@ -173,7 +178,7 @@ export const useShop = create<State>((set, get) => ({
       return;
     }
     const promo = await websiteApi.evaluatePromotions({
-      lines: items.map((item) => ({ slug: item.slug, quantity: item.quantity, unitPrice: item.unitPrice })),
+      lines: items.map((item) => ({ slug: item.slug, productId: item.id, quantity: item.quantity, unitPrice: item.unitPrice })),
       couponCode: get().couponCode,
       customerId: get().user?.customerId,
     });
@@ -193,7 +198,12 @@ export const useShop = create<State>((set, get) => ({
       },
       shippingMethod: 'standard',
       paymentMethod: payment,
-      lines: state.items.map((item) => ({ slug: item.slug, quantity: item.quantity, unitPrice: item.unitPrice })),
+      lines: state.items.map((item) => ({
+        slug: item.slug,
+        productId: item.id,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      })),
       customerId: state.user.customerId,
       customerToken: state.user.token,
     };

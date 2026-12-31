@@ -43,7 +43,7 @@ export function CollectionPage() {
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {visible.map((product) => (
-          <ProductCard key={product.slug} product={product} />
+          <ProductCard key={product.id || product.slug} product={product} />
         ))}
       </div>
     </main>

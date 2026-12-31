@@ -46,17 +46,32 @@ function firstTag(record: any) {
   );
 }
 
+function packLabel(record: any, title: string) {
+  const variant = asArray(record?.variants || record?.skus)[0];
+  const variantLabel = pickString(variant?.label, variant?.name).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (variantLabel) return variantLabel;
+  const explicit = pickString(record?.unit, record?.uom, record?.packSize, record?.weight, record?.quantityUnit);
+  if (explicit) return explicit;
+  const note = pickString(record?.note, record?.shortDescription);
+  if (!note) return '';
+  if (title && note.toLowerCase().startsWith(title.toLowerCase())) {
+    return note.slice(title.length).replace(/^[\s\-–:]+/, '').trim();
+  }
+  return note === title ? '' : note;
+}
+
 function mapProduct(record: any, assetBaseUrl?: string): Product {
   const images = asArray(record?.images || record?.media)
     .map((item) => firstImage(item, assetBaseUrl) || resolveMediaUrl(item, assetBaseUrl))
     .filter(Boolean);
   const imageUrl = firstImage(record, assetBaseUrl) || images[0] || '';
   const variant = asArray(record?.variants || record?.skus || record?.prices)[0];
+  const title = pickString(record?.title, record?.name, record?.productName, 'Product');
   return {
     id: pickId(record),
     slug: pickString(record?.slug, record?.handle, record?.websiteSlug, pickId(record)),
-    title: pickString(record?.title, record?.name, record?.productName, 'Product'),
-    description: pickString(record?.description, record?.shortDescription, record?.details),
+    title,
+    description: pickString(record?.description, record?.shortDescription, record?.note, record?.details),
     price: pickNumber(
       record?.sellingPrice,
       record?.unitPrice,
@@ -78,7 +93,7 @@ function mapProduct(record: any, assetBaseUrl?: string): Product {
     imageUrl,
     images: images.length ? images : imageUrl ? [imageUrl] : [],
     category: pickString(record?.categoryName, record?.category?.name, record?.category),
-    unit: pickString(record?.unit, record?.uom, record?.packSize, record?.weight, record?.quantityUnit) || undefined,
+    unit: packLabel(record, title) || undefined,
     tag: firstTag(record) || undefined,
     inStock: record?.inStock !== false && record?.available !== false,
     options: mapProductOptions(record),
@@ -414,9 +429,12 @@ export const websiteApi = {
     });
     return asArray(data?.products || data).map((item) => mapProduct(item, assetBaseUrl));
   },
-  async product(slug: string, assetBaseUrl?: string) {
+  async product(slug: string, assetBaseUrl?: string, id?: string) {
     const data = await apiRequest(`/api/v1/website/products/${encodeURIComponent(slug)}`);
-    return mapProduct(data?.product || data, assetBaseUrl);
+    const mapped = mapProduct(data?.product || data, assetBaseUrl);
+    if (!id || mapped.id === id) return mapped;
+    const catalog = await this.collection('all', assetBaseUrl);
+    return catalog.products.find((item) => item.id === id) || mapped;
   },
   async productOffers(slug: string, customerId?: string) {
     return apiRequest(`/api/v1/website/promotions/product/${encodeURIComponent(slug)}`, {
@@ -576,7 +594,7 @@ export const websiteApi = {
     return apiRequest('/api/v1/website/cart', { method: 'DELETE', query: { customerId } });
   },
   async evaluatePromotions(input: {
-    lines: { slug: string; quantity: number; unitPrice: number }[];
+    lines: { slug: string; productId?: string; quantity: number; unitPrice: number }[];
     couponCode?: string;
     customerId?: string;
   }): Promise<PromotionEval> {

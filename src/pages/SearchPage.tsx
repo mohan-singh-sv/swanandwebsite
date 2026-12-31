@@ -26,7 +26,7 @@ export function SearchPage() {
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {products.map((product) => (
-          <ProductCard key={product.slug} product={product} />
+          <ProductCard key={product.id || product.slug} product={product} />
         ))}
       </div>
       {!products.length && !error ? <p className="muted">No matching grocery items.</p> : null}
