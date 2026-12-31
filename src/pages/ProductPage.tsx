@@ -42,8 +42,8 @@ export function ProductPage() {
   return (
     <main className="page product-hero">
       <img src={product.imageUrl || publicAsset('logo.png')} alt={product.title} />
-      <div>
-        <p className="muted">{product.category || product.tag || 'Grocery'}</p>
+      <div className="panel product-copy">
+        <p className="eyebrow">{product.category || product.tag || 'Grocery'}</p>
         <h1>{product.title}</h1>
         {product.unit ? <p className="pack">{product.unit}</p> : null}
         {packs.length > 1 ? (

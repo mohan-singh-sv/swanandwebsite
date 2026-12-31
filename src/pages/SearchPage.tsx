@@ -22,7 +22,10 @@ export function SearchPage() {
 
   return (
     <main className="page">
-      <h1>Search “{q}”</h1>
+      <div className="page-head">
+        <p className="eyebrow">Search</p>
+        <h1>Results for “{q}”</h1>
+      </div>
       {error ? <p className="error">{error}</p> : null}
       <div className="grid">
         {products.map((product) => (

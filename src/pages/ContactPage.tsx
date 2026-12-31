@@ -22,7 +22,8 @@ export function ContactPage() {
 
   return (
     <main className="page">
-      <form className="form card" style={{ padding: 24 }} onSubmit={onSubmit}>
+      <form className="form panel auth-card" onSubmit={onSubmit}>
+        <p className="eyebrow">We are here to help</p>
         <h1>Contact us</h1>
         {done ? <p className="notice">Thanks, we received your message.</p> : null}
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" required />

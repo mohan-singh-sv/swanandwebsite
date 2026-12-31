@@ -29,8 +29,9 @@ export function LoginPage() {
 
   return (
     <main className="page">
-      <form className="form card" style={{ padding: 24, margin: '0 auto' }} onSubmit={onSubmit}>
-        <img src={brand.logo} alt="" style={{ width: 96, margin: '0 auto', borderRadius: 24 }} />
+      <form className="form panel auth-card" onSubmit={onSubmit}>
+        <img src={brand.logo} alt="" />
+        <p className="eyebrow">Welcome back</p>
         <h1>Log in</h1>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" required />
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required minLength={6} />

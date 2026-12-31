@@ -15,11 +15,17 @@ function sectionImage(section: HomeSection) {
 export function HomePage() {
   const banners = useShop((s) => s.banners);
   const sections = useShop((s) => s.sections);
+  const collections = useShop((s) => s.collections);
   const top = banners[0];
   const rest = banners.slice(1);
 
   return (
     <main className="page">
+      <div className="page-head">
+        <p className="eyebrow">Neighbourhood grocery</p>
+        <h1>Fresh staples, delivered from Swanand</h1>
+        <p className="muted">Atta, ghee, snacks, and daily essentials from your store.</p>
+      </div>
       <div className="top-banner">
         {top?.imageUrl ? (
           <img src={top.imageUrl} alt={top.title || 'Swanand'} />
@@ -40,6 +46,22 @@ export function HomePage() {
             </div>
           ))}
         </div>
+      ) : null}
+
+      {collections.length ? (
+        <>
+          <div className="section-title">
+            <h2>Shop by aisle</h2>
+          </div>
+          <div className="cats" style={{ marginBottom: 8 }}>
+            {collections.map((item) => (
+              <Link key={item.id || item.handle} className="cat" to={`/collection/${item.handle}`}>
+                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : null}
+                {item.title}
+              </Link>
+            ))}
+          </div>
+        </>
       ) : null}
 
       <div className="section-title">

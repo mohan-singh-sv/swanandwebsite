@@ -31,11 +31,14 @@ export function CollectionPage() {
 
   return (
     <main className="page">
-      <h1>{collection?.title || 'Collection'}</h1>
-      {collection?.description ? <p className="muted">{collection.description}</p> : null}
-      <div className="cats" style={{ margin: '16px 0' }}>
+      <div className="page-head">
+        <p className="eyebrow">Aisle</p>
+        <h1>{collection?.title || 'Collection'}</h1>
+        {collection?.description ? <p className="muted">{collection.description}</p> : null}
+      </div>
+      <div className="cats" style={{ margin: '0 0 16px' }}>
         {tabs.map((item) => (
-          <button key={item} className="cat" type="button" onClick={() => setTab(item)} style={tab === item ? { background: '#ffe9a8' } : undefined}>
+          <button key={item} className={tab === item ? 'cat active' : 'cat'} type="button" onClick={() => setTab(item)}>
             {item}
           </button>
         ))}

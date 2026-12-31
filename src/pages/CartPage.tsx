@@ -28,46 +28,51 @@ export function CartPage() {
   }
 
   return (
-    <main className="page split">
-      <section>
-        <h1>Your cart</h1>
-        {!items.length ? <p className="muted">Your bag is empty. Browse grocery aisles to add items.</p> : null}
-        {items.map((item) => (
-          <div className="cart-line card" key={item.lineKey} style={{ marginBottom: 10 }}>
-            <img src={item.imageUrl || publicAsset('logo.png')} alt="" />
-            <div>
-              <strong>{item.title}</strong>
-              <div className="pack">{item.unit || '1 pc'}</div>
-              <div className="price">{formatMoney(item.unitPrice)}</div>
+    <main className="page">
+      <div className="page-head">
+        <p className="eyebrow">Your bag</p>
+        <h1>Cart</h1>
+      </div>
+      <div className="split">
+        <section className="stack">
+          {!items.length ? <p className="notice">Your bag is empty. Browse grocery aisles to add items.</p> : null}
+          {items.map((item) => (
+            <div className="cart-line card" key={item.lineKey}>
+              <img src={item.imageUrl || publicAsset('logo.png')} alt="" />
+              <div>
+                <strong>{item.title}</strong>
+                <div className="pack">{item.unit || '1 pc'}</div>
+                <div className="price">{formatMoney(item.unitPrice)}</div>
+              </div>
+              <div className="qty-controls">
+                <button className="btn ghost" type="button" onClick={() => setQty(item.lineKey, item.quantity - 1)}>−</button>
+                <strong>{item.quantity}</strong>
+                <button className="btn ghost" type="button" onClick={() => setQty(item.lineKey, item.quantity + 1)}>+</button>
+              </div>
             </div>
-            <div className="row">
-              <button className="btn ghost" type="button" onClick={() => setQty(item.lineKey, item.quantity - 1)}>−</button>
-              <strong>{item.quantity}</strong>
-              <button className="btn ghost" type="button" onClick={() => setQty(item.lineKey, item.quantity + 1)}>+</button>
-            </div>
-          </div>
-        ))}
-      </section>
-      <aside className="card" style={{ padding: 18, height: 'fit-content' }}>
-        <h3>Bill</h3>
-        <p>Subtotal {formatMoney(subtotal)}</p>
-        {promo?.discountTotal ? <p>Discount −{formatMoney(promo.discountTotal)}</p> : null}
-        <p><strong>To pay {formatMoney(total)}</strong></p>
-        {promo?.couponMessage ? <p className="notice">{promo.couponMessage}</p> : null}
-        <form className="form" onSubmit={applyCoupon}>
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Coupon code" />
-          <button className="btn ghost" type="submit">Apply coupon</button>
-        </form>
-        <button
-          className="btn"
-          type="button"
-          disabled={!items.length}
-          onClick={() => navigate(isLoggedIn(user) ? '/checkout' : '/login?next=/checkout')}
-        >
-          Checkout
-        </button>
-        <p><Link to="/">Continue shopping</Link></p>
-      </aside>
+          ))}
+        </section>
+        <aside className="panel summary">
+          <h2>Bill</h2>
+          <div className="bill-row"><span>Subtotal</span><span>{formatMoney(subtotal)}</span></div>
+          {promo?.discountTotal ? <div className="bill-row"><span>Discount</span><span>−{formatMoney(promo.discountTotal)}</span></div> : null}
+          <div className="bill-row total"><strong>To pay</strong><strong className="price">{formatMoney(total)}</strong></div>
+          {promo?.couponMessage ? <p className="notice">{promo.couponMessage}</p> : null}
+          <form className="form" onSubmit={applyCoupon}>
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Coupon code" />
+            <button className="btn ghost" type="submit">Apply coupon</button>
+          </form>
+          <button
+            className="btn wide"
+            type="button"
+            disabled={!items.length}
+            onClick={() => navigate(isLoggedIn(user) ? '/checkout' : '/login?next=/checkout')}
+          >
+            Checkout
+          </button>
+          <p><Link to="/">Continue shopping</Link></p>
+        </aside>
+      </div>
     </main>
   );
 }

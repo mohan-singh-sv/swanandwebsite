@@ -3,10 +3,13 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { brand } from '../config';
 import { isLoggedIn, useShop } from '../store/shop';
 
+const quietPaths = ['/checkout', '/cart', '/login', '/signup'];
+
 export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const onHome = location.pathname === '/';
+  const quiet = quietPaths.includes(location.pathname);
   const [q, setQ] = useState('');
   const restore = useShop((s) => s.restore);
   const bootstrap = useShop((s) => s.bootstrap);
@@ -36,36 +39,36 @@ export function Layout() {
           <Link to="/" className="brand">
             <img src={brand.logo} alt={brand.name} />
             <span>
-              {brand.name}
-              <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                {brand.tagline}
-              </div>
+              <span className="brand-name">{brand.name}</span>
+              <small>{brand.tagline}</small>
             </span>
           </Link>
           <form className="search" onSubmit={onSearch}>
-            <span>🔎</span>
+            <span aria-hidden="true">⌕</span>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search grocery, atta, milk, snacks…" />
           </form>
-          <Link className="btn ghost" to="/cart">
-            Cart{count ? <span className="badge">{count}</span> : null}
-          </Link>
-          {loggedIn ? (
-            <Link className="btn lime" to="/orders">
-              {user?.name?.split(' ')[0] || 'Account'}
+          <div className="header-actions">
+            <Link className="btn ghost" to="/cart">
+              Cart{count ? <span className="badge">{count}</span> : null}
             </Link>
-          ) : (
-            <Link className="btn" to="/login">
-              Log in
-            </Link>
-          )}
+            {loggedIn ? (
+              <Link className="btn lime" to="/orders">
+                {user?.name?.split(' ')[0] || 'Account'}
+              </Link>
+            ) : (
+              <Link className="btn" to="/login">
+                Log in
+              </Link>
+            )}
+          </div>
         </div>
       </header>
-      {!onHome && collections.length ? (
-        <nav className="page" style={{ paddingTop: 12, paddingBottom: 0 }}>
+      {!onHome && !quiet && collections.length ? (
+        <nav className="page aisle-nav">
           <div className="cats">
             {collections.map((item) => (
               <NavLink key={item.id || item.handle} to={`/collection/${item.handle}`} className="cat">
-                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <div style={{ height: 72 }} />}
+                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <div style={{ height: 64 }} />}
                 {item.title}
               </NavLink>
             ))}
@@ -76,10 +79,10 @@ export function Layout() {
       <footer className="footer">
         <div className="footer-inner">
           <div>
-            <img src={brand.logo} alt="" style={{ width: 72, borderRadius: 16, background: '#fff' }} />
+            <img src={brand.logo} alt="" />
             <h3>{brand.name}</h3>
             <p>{brand.tagline}</p>
-            <p>Grocery delivered from Swanand stores. Same APIs as the mobile app.</p>
+            <p>Fresh grocery from Swanand stores, delivered to your door.</p>
           </div>
           <div>
             <strong>Shop</strong>

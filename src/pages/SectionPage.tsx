@@ -86,10 +86,9 @@ export function SectionPage() {
         {tabs.map((item) => (
           <button
             key={item}
-            className="cat"
+            className={tab === item ? 'cat active' : 'cat'}
             type="button"
             onClick={() => setTab(item)}
-            style={tab === item ? { background: '#ffe9a8' } : undefined}
           >
             {item}
           </button>

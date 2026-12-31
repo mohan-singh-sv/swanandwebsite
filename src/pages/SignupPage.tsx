@@ -54,8 +54,9 @@ export function SignupPage() {
 
   return (
     <main className="page">
-      <form className="form card" style={{ padding: 24, margin: '0 auto' }} onSubmit={token || code ? verifyAndRegister : sendOtp}>
-        <img src={brand.logo} alt="" style={{ width: 96, margin: '0 auto', borderRadius: 24 }} />
+      <form className="form panel auth-card" onSubmit={token || code ? verifyAndRegister : sendOtp}>
+        <img src={brand.logo} alt="" />
+        <p className="eyebrow">New customer</p>
         <h1>Create account</h1>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" required />
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required />

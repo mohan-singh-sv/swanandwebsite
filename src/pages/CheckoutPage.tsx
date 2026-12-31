@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { websiteApi } from '../api/website';
 import type { CheckoutField, PaymentMethodOption } from '../api/types';
-import { env } from '../config';
-import { cartPayable, isLoggedIn, useShop } from '../store/shop';
+import { env, publicAsset } from '../config';
+import { cartPayable, cartTotal, isLoggedIn, useShop } from '../store/shop';
 import { formatMoney } from '../utils/money';
 
 declare global {
@@ -12,12 +12,24 @@ declare global {
   }
 }
 
+function paymentHint(method: PaymentMethodOption) {
+  const hay = `${method.id} ${method.label}`.toLowerCase();
+  if (method.kind === 'cod' || hay.includes('cod')) return 'Pay in cash when the order arrives';
+  if (method.kind === 'razorpay' || hay.includes('razor')) return 'Cards, UPI, and wallets';
+  if (hay.includes('apple')) return 'Pay with Apple Pay';
+  if (hay.includes('knet')) return 'Pay with KNET';
+  if (hay.includes('card')) return 'Pay with a debit or credit card';
+  return `Pay with ${method.label}`;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
+  const ready = useShop((s) => s.ready);
   const user = useShop((s) => s.user);
   const items = useShop((s) => s.items);
   const promo = useShop((s) => s.promo);
   const placeOrder = useShop((s) => s.placeOrder);
+  const refreshPromotions = useShop((s) => s.refreshPromotions);
   const [address, setAddress] = useState(user?.address || '');
   const [payment, setPayment] = useState('cod');
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
@@ -25,23 +37,41 @@ export function CheckoutPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const subtotal = cartTotal(items);
   const total = cartPayable(items, promo);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
+    if (!ready) return;
     if (!isLoggedIn(user)) navigate('/login?next=/checkout');
-  }, [navigate, user]);
+  }, [navigate, ready, user]);
 
   useEffect(() => {
-    websiteApi.settings().then((settings) => {
-      setMethods(settings.paymentMethods.length ? settings.paymentMethods : [{ id: 'cod', label: 'Cash on Delivery', kind: 'cod' }]);
-    }).catch(() => undefined);
+    refreshPromotions().catch(() => undefined);
+    websiteApi
+      .settings()
+      .then((settings) => {
+        const next = settings.paymentMethods.length ? settings.paymentMethods : [{ id: 'cod', label: 'Cash on Delivery', kind: 'cod' as const }];
+        setMethods(next);
+        setPayment((current) => (next.some((method) => method.id === current) ? current : next[0].id));
+      })
+      .catch(() => undefined);
     websiteApi.checkoutFields().then(setFields).catch(() => undefined);
-  }, []);
+  }, [refreshPromotions]);
 
   async function submit(event: FormEvent, paymentId?: string) {
     event.preventDefault();
+    if (!items.length) {
+      setError('Your cart is empty');
+      return;
+    }
     if (!address.trim()) {
       setError('Enter a delivery address');
+      return;
+    }
+    const missing = fields.find((field) => field.required && !answers[field.fieldKey]?.trim());
+    if (missing) {
+      setError(`Enter ${missing.name}`);
       return;
     }
     setBusy(true);
@@ -90,50 +120,107 @@ export function CheckoutPage() {
     rzp.open();
   }
 
+  if (!ready || !isLoggedIn(user)) {
+    return <main className="page"><p className="muted">Loading checkout…</p></main>;
+  }
+
   return (
-    <main className="page split">
-      <form className="form card" style={{ padding: 20 }} onSubmit={pay}>
+    <main className="page">
+      <div className="page-head">
+        <p className="eyebrow">Secure checkout</p>
         <h1>Checkout</h1>
-        <label>
-          Delivery address
-          <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={3} required />
-        </label>
-        {fields.map((field) => (
-          <label key={field.fieldKey}>
-            {field.name}
-            {field.options.length ? (
-              <select value={answers[field.fieldKey] || ''} onChange={(e) => setAnswers((c) => ({ ...c, [field.fieldKey]: e.target.value }))}>
-                <option value="">Select</option>
-                {field.options.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
-            ) : (
-              <input value={answers[field.fieldKey] || ''} onChange={(e) => setAnswers((c) => ({ ...c, [field.fieldKey]: e.target.value }))} placeholder={field.placeholder} />
-            )}
-          </label>
-        ))}
-        <div>
-          {methods.map((method) => (
-            <label key={method.id} className="row">
-              <input type="radio" name="pay" checked={payment === method.id} onChange={() => setPayment(method.id)} />
-              {method.label}
+        <p className="muted">Confirm delivery details and choose how you want to pay.</p>
+      </div>
+      <div className="checkout-layout">
+        <form className="form" onSubmit={pay}>
+          <section className="panel">
+            <h2>Delivery address</h2>
+            <label>
+              Address
+              <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={4} required placeholder="House, street, area, city" />
             </label>
+            {fields.map((field) => (
+              <label key={field.fieldKey}>
+                {field.name}
+                {field.options.length ? (
+                  <select
+                    value={answers[field.fieldKey] || ''}
+                    required={field.required}
+                    onChange={(e) => setAnswers((current) => ({ ...current, [field.fieldKey]: e.target.value }))}
+                  >
+                    <option value="">Select</option>
+                    {field.options.map((option) => (
+                      <option key={option}>{option}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={answers[field.fieldKey] || ''}
+                    required={field.required}
+                    maxLength={field.maxLength}
+                    onChange={(e) => setAnswers((current) => ({ ...current, [field.fieldKey]: e.target.value }))}
+                    placeholder={field.placeholder}
+                  />
+                )}
+                {field.helpText ? <span className="muted">{field.helpText}</span> : null}
+              </label>
+            ))}
+          </section>
+
+          <section className="panel">
+            <h2>Payment method</h2>
+            <div className="pay-methods">
+              {methods.map((method) => (
+                <label key={method.id} className={payment === method.id ? 'pay-method active' : 'pay-method'}>
+                  <input type="radio" name="pay" checked={payment === method.id} onChange={() => setPayment(method.id)} />
+                  <span>
+                    <strong>{method.label}</strong>
+                    <small>{paymentHint(method)}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn wide" type="submit" disabled={busy || !items.length}>
+            {busy ? 'Placing order…' : `Place order · ${formatMoney(total)}`}
+          </button>
+        </form>
+
+        <aside className="panel summary">
+          <h2>Order summary</h2>
+          <p className="muted">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
+          {items.map((item) => (
+            <div className="summary-line" key={item.lineKey}>
+              <img src={item.imageUrl || publicAsset('logo.png')} alt="" />
+              <div>
+                <strong>{item.title}</strong>
+                <div className="muted">{item.unit || '1 pc'} · Qty {item.quantity}</div>
+              </div>
+              <div className="price">{formatMoney(item.unitPrice * item.quantity)}</div>
+            </div>
           ))}
-        </div>
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn" type="submit" disabled={busy || !items.length}>
-          {busy ? 'Placing…' : `Place order · ${formatMoney(total)}`}
-        </button>
-      </form>
-      <aside className="card" style={{ padding: 18 }}>
-        <h3>{items.length} items</h3>
-        {items.map((item) => (
-          <p key={item.lineKey}>
-            {item.title} × {item.quantity}
+          {!items.length ? <p className="muted">Your cart is empty.</p> : null}
+          <div className="bill-row">
+            <span>Subtotal</span>
+            <span>{formatMoney(subtotal)}</span>
+          </div>
+          {promo?.discountTotal ? (
+            <div className="bill-row">
+              <span>Discount</span>
+              <span>−{formatMoney(promo.discountTotal)}</span>
+            </div>
+          ) : null}
+          <div className="bill-row total">
+            <strong>To pay</strong>
+            <strong className="price">{formatMoney(total)}</strong>
+          </div>
+          <p>
+            <Link to="/cart">Back to cart</Link>
           </p>
-        ))}
-      </aside>
+        </aside>
+      </div>
     </main>
   );
 }

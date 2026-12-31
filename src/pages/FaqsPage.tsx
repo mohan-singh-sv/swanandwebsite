@@ -9,9 +9,12 @@ export function FaqsPage() {
   }, []);
   return (
     <main className="page">
-      <h1>FAQs</h1>
+      <div className="page-head">
+        <p className="eyebrow">Help</p>
+        <h1>FAQs</h1>
+      </div>
       {items.map((item) => (
-        <details key={item.id} className="card" style={{ padding: 16, marginBottom: 10 }}>
+        <details key={item.id} className="card faq">
           <summary><strong>{item.question}</strong></summary>
           <p>{item.answer}</p>
         </details>

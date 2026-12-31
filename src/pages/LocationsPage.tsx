@@ -10,16 +10,22 @@ export function LocationsPage() {
     websiteApi.locations(assetBaseUrl).then(setItems).catch(() => undefined);
   }, [assetBaseUrl]);
   return (
-    <main className="page grid">
+    <main className="page">
+      <div className="page-head">
+        <p className="eyebrow">Visit us</p>
+        <h1>Store locations</h1>
+      </div>
+      <div className="grid">
       {items.map((item) => (
-        <article key={item.id} className="card" style={{ padding: 16 }}>
-          {item.imageUrl ? <img src={item.imageUrl} alt="" style={{ height: 140, objectFit: 'cover', borderRadius: 12 }} /> : null}
+        <article key={item.id} className="card location-card">
+          {item.imageUrl ? <img src={item.imageUrl} alt="" /> : null}
           <h3>{item.name}</h3>
           <p>{item.address}</p>
           {item.phone ? <p>{item.phone}</p> : null}
           {item.mapUrl ? <a href={item.mapUrl} target="_blank" rel="noreferrer">Map</a> : null}
         </article>
       ))}
+      </div>
     </main>
   );
 }
