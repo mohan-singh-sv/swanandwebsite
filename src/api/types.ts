@@ -20,9 +20,17 @@ export type BrandSettings = {
   assetBaseUrl: string;
   themeColors: ThemeColors;
   paymentMethods: PaymentMethodOption[];
+  deliveryAreas: DeliveryArea[];
   razorpayKeyId?: string;
   social: Record<string, string>;
   raw: any;
+};
+
+export type DeliveryArea = {
+  region: string;
+  name: string;
+  charge: number;
+  branchId?: string;
 };
 
 export type PaymentMethodOption = {

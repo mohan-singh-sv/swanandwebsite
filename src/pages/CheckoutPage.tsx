@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { websiteApi } from '../api/website';
-import type { CheckoutField, PaymentMethodOption } from '../api/types';
+import type { CheckoutField, DeliveryArea, PaymentMethodOption } from '../api/types';
 import { env, publicAsset } from '../config';
 import { cartPayable, cartTotal, isLoggedIn, useShop } from '../store/shop';
 import { formatMoney } from '../utils/money';
@@ -22,6 +22,10 @@ function paymentHint(method: PaymentMethodOption) {
   return `Pay with ${method.label}`;
 }
 
+function areaKey(area: DeliveryArea) {
+  return `${area.region}:${area.name}`;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const ready = useShop((s) => s.ready);
@@ -33,12 +37,20 @@ export function CheckoutPage() {
   const [address, setAddress] = useState(user?.address || '');
   const [payment, setPayment] = useState('cod');
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
+  const [deliveryAreas, setDeliveryAreas] = useState<DeliveryArea[]>([]);
+  const [selectedAreaKey, setSelectedAreaKey] = useState('');
+  const [currency, setCurrency] = useState('INR');
   const [fields, setFields] = useState<CheckoutField[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const minimumOrderAmount = 300;
   const subtotal = cartTotal(items);
-  const total = cartPayable(items, promo);
+  const discountedSubtotal = cartPayable(items, promo);
+  const selectedArea = deliveryAreas.find((area) => areaKey(area) === selectedAreaKey);
+  const deliveryCharge = selectedArea?.charge || 0;
+  const total = discountedSubtotal + deliveryCharge;
+  const meetsMinimumOrder = discountedSubtotal >= minimumOrderAmount;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
@@ -54,6 +66,9 @@ export function CheckoutPage() {
         const next = settings.paymentMethods.length ? settings.paymentMethods : [{ id: 'cod', label: 'Cash on Delivery', kind: 'cod' as const }];
         setMethods(next);
         setPayment((current) => (next.some((method) => method.id === current) ? current : next[0].id));
+        setDeliveryAreas(settings.deliveryAreas);
+        setSelectedAreaKey((current) => current || (settings.deliveryAreas[0] ? areaKey(settings.deliveryAreas[0]) : ''));
+        setCurrency(settings.currency || 'INR');
       })
       .catch(() => undefined);
     websiteApi.checkoutFields().then(setFields).catch(() => undefined);
@@ -69,6 +84,14 @@ export function CheckoutPage() {
       setError('Enter a delivery address');
       return;
     }
+    if (!meetsMinimumOrder) {
+      setError(`Orders must be at least ${formatMoney(minimumOrderAmount, currency)} before delivery.`);
+      return;
+    }
+    if (deliveryAreas.length && !selectedArea) {
+      setError('Select a delivery area');
+      return;
+    }
     const missing = fields.find((field) => field.required && !answers[field.fieldKey]?.trim());
     if (missing) {
       setError(`Enter ${missing.name}`);
@@ -79,6 +102,7 @@ export function CheckoutPage() {
     try {
       const id = await placeOrder({
         address,
+        deliveryArea: selectedArea?.name,
         payment,
         paymentId,
         checkoutFields: fields.map((field) => ({ fieldKey: field.fieldKey, value: answers[field.fieldKey] || '' })).filter((item) => item.value),
@@ -112,7 +136,7 @@ export function CheckoutPage() {
     const rzp = new window.Razorpay!({
       key,
       amount: Math.round(total * 100),
-      currency: 'INR',
+      currency,
       name: 'Swanand Online',
       description: 'Grocery order',
       handler: (response: any) => submit(event, response.razorpay_payment_id),
@@ -139,6 +163,22 @@ export function CheckoutPage() {
               Address
               <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={4} required placeholder="House, street, area, city" />
             </label>
+            {deliveryAreas.length ? (
+              <label>
+                Delivery area
+                <select value={selectedAreaKey} required onChange={(e) => setSelectedAreaKey(e.target.value)}>
+                  <option value="">Select your delivery area</option>
+                  {deliveryAreas.map((area) => (
+                    <option key={areaKey(area)} value={areaKey(area)}>
+                      {area.name}{area.region ? `, ${area.region}` : ''} · {formatMoney(area.charge, currency)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="muted">Delivery areas are not configured. Your address will be checked when the order is placed.</p>
+            )}
+            {selectedArea ? <p className="muted">Delivery to {selectedArea.name}: {formatMoney(deliveryCharge, currency)}</p> : null}
             {fields.map((field) => (
               <label key={field.fieldKey}>
                 {field.name}
@@ -183,8 +223,8 @@ export function CheckoutPage() {
           </section>
 
           {error ? <p className="error">{error}</p> : null}
-          <button className="btn wide" type="submit" disabled={busy || !items.length}>
-            {busy ? 'Placing order…' : `Place order · ${formatMoney(total)}`}
+          <button className="btn wide" type="submit" disabled={busy || !items.length || !meetsMinimumOrder || (deliveryAreas.length > 0 && !selectedArea)}>
+            {busy ? 'Placing order…' : `Place order · ${formatMoney(total, currency)}`}
           </button>
         </form>
 
@@ -198,23 +238,30 @@ export function CheckoutPage() {
                 <strong>{item.title}</strong>
                 <div className="muted">{item.unit || '1 pc'} · Qty {item.quantity}</div>
               </div>
-              <div className="price">{formatMoney(item.unitPrice * item.quantity)}</div>
+              <div className="price">{formatMoney(item.unitPrice * item.quantity, currency)}</div>
             </div>
           ))}
           {!items.length ? <p className="muted">Your cart is empty.</p> : null}
           <div className="bill-row">
             <span>Subtotal</span>
-            <span>{formatMoney(subtotal)}</span>
+            <span>{formatMoney(subtotal, currency)}</span>
           </div>
           {promo?.discountTotal ? (
             <div className="bill-row">
               <span>Discount</span>
-              <span>−{formatMoney(promo.discountTotal)}</span>
+              <span>−{formatMoney(promo.discountTotal, currency)}</span>
             </div>
+          ) : null}
+          <div className="bill-row">
+            <span>Delivery{selectedArea ? ` · ${selectedArea.name}` : ''}</span>
+            <span>{formatMoney(deliveryCharge, currency)}</span>
+          </div>
+          {!meetsMinimumOrder ? (
+            <p className="notice">Add {formatMoney(minimumOrderAmount - discountedSubtotal, currency)} more to reach the {formatMoney(minimumOrderAmount, currency)} minimum.</p>
           ) : null}
           <div className="bill-row total">
             <strong>To pay</strong>
-            <strong className="price">{formatMoney(total)}</strong>
+            <strong className="price">{formatMoney(total, currency)}</strong>
           </div>
           <p>
             <Link to="/cart">Back to cart</Link>

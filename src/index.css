@@ -257,6 +257,13 @@ h2 { font-weight: 800; line-height: 1.25; }
 
 .announce { background: var(--primary-dark); font-size: 12px; letter-spacing: .015em; }
 .top-banner { margin: 8px 0 34px; }
+.banner-link { display: block; color: inherit; }
+.banner-link[href] { cursor: pointer; }
+.banner-link[href]:focus-visible { border-radius: 24px; }
+.banner-link[href] > img, .banner-strip-item .banner-link[href] img { transition: filter .2s ease, transform .2s ease; }
+.banner-link[href]:hover > img { filter: saturate(1.06); }
+.banner-strip-item .banner-link { display: block; }
+.banner-strip-item .banner-link:hover img { transform: translateY(-2px); }
 .top-banner img {
   max-height: 420px; min-height: 190px; object-fit: cover;
   border-radius: 26px; border: 0; box-shadow: var(--shadow);

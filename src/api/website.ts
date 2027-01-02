@@ -9,6 +9,7 @@ import type {
   CartSnapshot,
   CheckoutField,
   Collection,
+  DeliveryArea,
   FaqItem,
   HomeSection,
   MenuItem,
@@ -135,6 +136,7 @@ function uniqueLabels(values: string[]) {
 }
 
 function mapBanner(record: any, assetBaseUrl?: string): Banner {
+  const collectionHandle = pickString(record?.collectionHandle);
   return {
     id: pickId(record),
     title: pickString(record?.title, record?.name, record?.heading),
@@ -144,7 +146,9 @@ function mapBanner(record: any, assetBaseUrl?: string): Banner {
       firstImage(record?.banner, assetBaseUrl) ||
       firstImage(record?.media, assetBaseUrl),
     videoUrl: resolveMediaUrl(record?.videoUrl, assetBaseUrl) || undefined,
-    linkUrl: pickString(record?.linkUrl, record?.url, record?.href, record?.collectionHandle) || undefined,
+    linkUrl:
+      pickString(record?.linkUrl, record?.url, record?.href) ||
+      (collectionHandle ? `/collection/${encodeURIComponent(collectionHandle)}` : undefined),
     linkLabel: pickString(record?.linkLabel, record?.cta, record?.buttonLabel) || undefined,
     placement: pickString(record?.placement, record?.kind, record?.type) || undefined,
   };
@@ -278,6 +282,8 @@ function normalizePaymentMethods(settings: any): PaymentMethodOption[] {
         return { id, label: item, kind: classifyPayment(id, item) } as PaymentMethodOption;
       }
       const enabled = item?.enabled !== false && item?.isActive !== false && item?.active !== false;
+      const channel = pickString(item?.channel).toLowerCase();
+      if (channel && !['website', 'both', 'all'].includes(channel)) return null;
       if (!enabled) return null;
       const id = pickString(item?.id, item?.code, item?.value, item?.name).toLowerCase();
       const label = pickString(item?.label, item?.name, item?.title, id);
@@ -306,6 +312,17 @@ function normalizePaymentMethods(settings: any): PaymentMethodOption[] {
       ];
 }
 
+function normalizeDeliveryAreas(settings: any): DeliveryArea[] {
+  return asArray(settings?.deliveryAreas || settings?.delivery?.areas || settings?.shipping?.areas)
+    .map((item: any) => ({
+      region: pickString(item?.region, item?.country),
+      name: pickString(item?.name, item?.city, item?.area),
+      charge: pickNumber(item?.charge, item?.deliveryCharge, item?.deliveryCharges, item?.fee),
+      branchId: pickString(item?.branchId) || undefined,
+    }))
+    .filter((item) => item.name);
+}
+
 function mapSettings(raw: any): BrandSettings {
   const source = raw?.settings || raw?.brand || raw || {};
   const theme = source.themeColors || source.theme || {};
@@ -329,6 +346,7 @@ function mapSettings(raw: any): BrandSettings {
       sidebarText: pickString(theme.sidebarText, DEFAULT_THEME.sidebarText) || DEFAULT_THEME.sidebarText,
     },
     paymentMethods: normalizePaymentMethods(source),
+    deliveryAreas: normalizeDeliveryAreas(source),
     razorpayKeyId: pickString(source.razorpayKeyId, source.razorpay?.keyId) || undefined,
     social: source.socialMedia || source.social || {},
     raw: source,

@@ -45,6 +45,7 @@ type State = {
   refreshPromotions: () => Promise<void>;
   placeOrder: (input: {
     address: string;
+    deliveryArea?: string;
     payment: string;
     paymentId?: string;
     checkoutFields?: { fieldKey: string; value: string }[];
@@ -184,10 +185,10 @@ export const useShop = create<State>((set, get) => ({
     });
     set({ promo });
   },
-  placeOrder: async ({ address, payment, paymentId, checkoutFields }) => {
+  placeOrder: async ({ address, deliveryArea, payment, paymentId, checkoutFields }) => {
     const state = get();
     if (!state.user?.token) throw new Error('Please log in to place an order.');
-    const city = address.split(',').map((part) => part.trim()).filter(Boolean).slice(-1)[0] || address;
+    const city = deliveryArea || address.split(',').map((part) => part.trim()).filter(Boolean).slice(-1)[0] || address;
     const payload: Record<string, unknown> = {
       customer: {
         name: state.user.name,
