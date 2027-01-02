@@ -594,7 +594,7 @@ export const websiteApi = {
     return apiRequest('/api/v1/website/cart', { method: 'DELETE', query: { customerId } });
   },
   async evaluatePromotions(input: {
-    lines: { slug: string; productId?: string; quantity: number; unitPrice: number }[];
+    lines: { slug: string; quantity: number; unitPrice: number }[];
     couponCode?: string;
     customerId?: string;
   }): Promise<PromotionEval> {

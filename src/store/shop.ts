@@ -178,7 +178,7 @@ export const useShop = create<State>((set, get) => ({
       return;
     }
     const promo = await websiteApi.evaluatePromotions({
-      lines: items.map((item) => ({ slug: item.slug, productId: item.id, quantity: item.quantity, unitPrice: item.unitPrice })),
+      lines: items.map((item) => ({ slug: item.slug, quantity: item.quantity, unitPrice: item.unitPrice })),
       couponCode: get().couponCode,
       customerId: get().user?.customerId,
     });
@@ -200,7 +200,6 @@ export const useShop = create<State>((set, get) => ({
       paymentMethod: payment,
       lines: state.items.map((item) => ({
         slug: item.slug,
-        productId: item.id,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
       })),
